@@ -1,0 +1,353 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Subaru GTP Workflow — DealerInspire & AccuTrade</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: Arial, sans-serif; background: #f4f6f9; color: #1a1a2e; padding: 32px 24px; }
+
+  .page-title { text-align: center; margin-bottom: 8px; }
+  .page-title h1 { font-size: 28px; color: #1F4E79; font-weight: 700; }
+  .page-title p { color: #555; font-size: 14px; margin-top: 6px; }
+  .page-title .badge { display: inline-block; background: #1F4E79; color: white; border-radius: 12px; padding: 3px 14px; font-size: 12px; margin-top: 8px; }
+
+  .two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 28px; margin-top: 32px; }
+
+  .flow-card { background: white; border-radius: 12px; box-shadow: 0 2px 12px rgba(0,0,0,0.08); overflow: hidden; }
+  .flow-header { padding: 18px 24px; color: white; }
+  .flow-header.di { background: linear-gradient(135deg, #1F4E79, #2E75B6); }
+  .flow-header.at { background: linear-gradient(135deg, #7B2D8B, #A44BB5); }
+  .flow-header h2 { font-size: 18px; font-weight: 700; }
+  .flow-header .sub { font-size: 12px; opacity: 0.85; margin-top: 4px; }
+  .flow-header .url { font-size: 11px; background: rgba(255,255,255,0.15); border-radius: 6px; padding: 4px 10px; margin-top: 8px; display: inline-block; font-family: monospace; }
+
+  .flow-body { padding: 20px 24px; }
+
+  .step { display: flex; gap: 14px; margin-bottom: 6px; align-items: flex-start; }
+  .step-num { flex-shrink: 0; width: 28px; height: 28px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 13px; color: white; margin-top: 2px; }
+  .di .step-num { background: #2E75B6; }
+  .at .step-num { background: #A44BB5; }
+  .step-content { flex: 1; }
+  .step-label { font-weight: 600; font-size: 14px; color: #1a1a2e; line-height: 1.4; }
+  .step-detail { font-size: 12px; color: #666; margin-top: 3px; line-height: 1.5; }
+  .step-code { font-family: monospace; font-size: 11px; background: #f4f6f9; border-radius: 4px; padding: 3px 8px; margin-top: 4px; display: inline-block; color: #1F4E79; }
+
+  .connector { display: flex; align-items: center; margin: 2px 0 2px 13px; }
+  .connector-line { width: 2px; height: 18px; background: #ddd; margin-left: 0; }
+
+  .branch-box { margin: 8px 0 8px 42px; border-radius: 8px; overflow: hidden; border: 1px solid #e0e0e0; }
+  .branch-header { padding: 7px 14px; font-weight: 700; font-size: 12px; display: flex; align-items: center; gap: 6px; }
+  .branch-header.active { background: #E8F5E9; color: #2E7D32; }
+  .branch-header.excluded { background: #FFF8E1; color: #F57F17; }
+  .branch-header.perm { background: #FFEBEE; color: #C62828; }
+  .branch-body { padding: 8px 14px; font-size: 12px; color: #444; background: #fafafa; line-height: 1.6; }
+  .branch-body .tag { display: inline-block; border-radius: 4px; padding: 1px 7px; font-size: 11px; font-weight: 600; margin-right: 4px; }
+  .tag.active { background: #E8F5E9; color: #2E7D32; }
+  .tag.excl { background: #FFF8E1; color: #F57F17; }
+  .tag.perm { background: #FFEBEE; color: #C62828; }
+
+  .divider { height: 1px; background: #eee; margin: 14px 0; }
+
+  .api-box { background: #EFF6FF; border: 1px solid #BFDBFE; border-radius: 8px; padding: 12px 16px; margin: 10px 0 10px 42px; }
+  .api-box .api-title { font-size: 12px; font-weight: 700; color: #1e40af; margin-bottom: 6px; }
+  .api-row { display: flex; gap: 8px; font-size: 11px; margin-bottom: 3px; }
+  .api-row .key { color: #6b7280; width: 110px; flex-shrink: 0; }
+  .api-row .val { font-family: monospace; color: #1e40af; }
+  .api-row .val.highlight { color: #7B2D8B; font-weight: 700; }
+
+  .note-box { background: #FFFBEB; border-left: 4px solid #F59E0B; border-radius: 0 8px 8px 0; padding: 10px 14px; margin: 10px 0 10px 42px; font-size: 12px; color: #555; line-height: 1.5; }
+  .note-box strong { color: #B45309; }
+
+  /* Bottom shared section */
+  .shared-section { margin-top: 28px; background: white; border-radius: 12px; box-shadow: 0 2px 12px rgba(0,0,0,0.08); overflow: hidden; }
+  .shared-header { background: linear-gradient(135deg, #064e3b, #047857); padding: 16px 24px; color: white; }
+  .shared-header h2 { font-size: 16px; font-weight: 700; }
+  .shared-header .sub { font-size: 12px; opacity: 0.85; margin-top: 3px; }
+  .shared-body { padding: 20px 24px; display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 16px; }
+
+  .info-tile { border-radius: 8px; padding: 14px; border: 1px solid #e0e0e0; }
+  .info-tile h4 { font-size: 13px; font-weight: 700; color: #1F4E79; margin-bottom: 8px; }
+  .info-tile p { font-size: 12px; color: #555; line-height: 1.6; }
+  .info-tile .pill { display: inline-block; border-radius: 10px; padding: 2px 10px; font-size: 11px; font-weight: 600; margin: 2px 2px 2px 0; }
+  .pill.green { background: #E8F5E9; color: #2E7D32; }
+  .pill.yellow { background: #FFF8E1; color: #F57F17; }
+  .pill.red { background: #FFEBEE; color: #C62828; }
+
+  .footer { text-align: center; margin-top: 24px; font-size: 11px; color: #999; }
+
+  @media (max-width: 900px) {
+    .two-col { grid-template-columns: 1fr; }
+    .shared-body { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+
+<div class="page-title">
+  <h1>Subaru GTP Integration Workflow</h1>
+  <p>How the Guaranteed Trade-In Program works for DealerInspire and AccuTrade</p>
+  <span class="badge">SDWEB-33273 · QA Environment · May 2026</span>
+</div>
+
+<div class="two-col">
+
+  <!-- ── DealerInspire ── -->
+  <div class="flow-card">
+    <div class="flow-header di">
+      <h2>🏢 DealerInspire</h2>
+      <div class="sub">Direct GTP iframe page — DI owns the API call</div>
+      <div class="url">/guaranteed-trade-in-program-iframe/</div>
+    </div>
+    <div class="flow-body di">
+
+      <div class="step">
+        <div class="step-num">1</div>
+        <div class="step-content">
+          <div class="step-label">Shopper visits the GTP page</div>
+          <div class="step-detail">A Subaru dealer site has a dedicated GTP page hosted by DealerInspire. The shopper navigates here to get a trade-in value.</div>
+        </div>
+      </div>
+      <div class="connector"><div class="connector-line"></div></div>
+
+      <div class="step">
+        <div class="step-num">2</div>
+        <div class="step-content">
+          <div class="step-label">Shopper enters their vehicle info</div>
+          <div class="step-detail">Shopper enters their VIN (17 characters) and odometer reading into the DI form.</div>
+        </div>
+      </div>
+      <div class="connector"><div class="connector-line"></div></div>
+
+      <div class="step">
+        <div class="step-num">3</div>
+        <div class="step-content">
+          <div class="step-label">DI fetches an OAuth token</div>
+          <div class="step-detail">DI's backend calls Subaru's token endpoint using DI's credentials. Token expires in 1 hour.</div>
+          <div class="step-code">POST dev.api.subaru.com/oauth2/v2/token</div>
+        </div>
+      </div>
+      <div class="connector"><div class="connector-line"></div></div>
+
+      <div class="step">
+        <div class="step-num">4</div>
+        <div class="step-content">
+          <div class="step-label">DI calls the GTP API</div>
+          <div class="step-detail">DI sends a POST request with the VIN, odometer, and its source identifier.</div>
+        </div>
+      </div>
+
+      <div class="api-box">
+        <div class="api-title">Request payload</div>
+        <div class="api-row"><span class="key">vin</span><span class="val">"4S3BWAB67P3003811"</span></div>
+        <div class="api-row"><span class="key">source</span><span class="val">"DealerInspire"</span></div>
+        <div class="api-row"><span class="key">odometerReading</span><span class="val">"30000"</span></div>
+      </div>
+
+      <div class="connector"><div class="connector-line"></div></div>
+
+      <div class="step">
+        <div class="step-num">5</div>
+        <div class="step-content">
+          <div class="step-label">Subaru GTP API responds</div>
+          <div class="step-detail">The API returns the vehicle's eligibility status and pricing details.</div>
+        </div>
+      </div>
+      <div class="connector"><div class="connector-line"></div></div>
+
+      <div class="step">
+        <div class="step-num">6</div>
+        <div class="step-content">
+          <div class="step-label">DI displays the result to the shopper</div>
+        </div>
+      </div>
+
+      <div class="branch-box">
+        <div class="branch-header active">✅ gtpEligible = "Active"</div>
+        <div class="branch-body">Show the guaranteed trade-in price<br>
+          <strong>Show:</strong> gtpAdjustedPrice · gtpExpirationDate · Subaru GTP logo · link to program rules</div>
+      </div>
+      <div class="branch-box">
+        <div class="branch-header excluded">⚠️ gtpEligible = "Excluded"</div>
+        <div class="branch-body">Vehicle temporarily ineligible<br>
+          <strong>Show:</strong> exclusionMessage from exclusionList (e.g. active lease)</div>
+      </div>
+      <div class="branch-box">
+        <div class="branch-header perm">🚫 gtpEligible = "Permanently Excluded"</div>
+        <div class="branch-body">Vehicle will never qualify<br>
+          <strong>Show:</strong> exclusionMessage from exclusionList</div>
+      </div>
+
+      <div class="connector"><div class="connector-line"></div></div>
+
+      <div class="step">
+        <div class="step-num">7</div>
+        <div class="step-content">
+          <div class="step-label">DI fires analytics to Shift Digital</div>
+          <div class="step-detail">DI tags the event with <strong>isGTP: true</strong> and sends it to Shift Digital's ELMS for lead tracking and reporting.</div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- ── AccuTrade ── -->
+  <div class="flow-card">
+    <div class="flow-header at">
+      <h2>🔧 AccuTrade</h2>
+      <div class="sub">Trade-in widget on DI dealer pages — AccuTrade owns the API call</div>
+      <div class="url">/value-your-trade/</div>
+    </div>
+    <div class="flow-body at">
+
+      <div class="step">
+        <div class="step-num">1</div>
+        <div class="step-content">
+          <div class="step-label">Shopper visits the trade-in page</div>
+          <div class="step-detail">A DealerInspire-hosted Subaru dealer page loads the AccuTrade widget as an iframe from cashoffer.accu-trade.com. DI does not control the widget itself.</div>
+        </div>
+      </div>
+      <div class="connector"><div class="connector-line"></div></div>
+
+      <div class="step">
+        <div class="step-num">2</div>
+        <div class="step-content">
+          <div class="step-label">Widget loads — GTP logo appears</div>
+          <div class="step-detail">AccuTrade detects this is a GTP-enrolled Subaru dealer and shows the Subaru GTP logo. Shopper is offered GTP as the primary trade-in option.</div>
+        </div>
+      </div>
+      <div class="connector"><div class="connector-line"></div></div>
+
+      <div class="step">
+        <div class="step-num">3</div>
+        <div class="step-content">
+          <div class="step-label">Shopper enters contact + vehicle info</div>
+          <div class="step-detail">Shopper fills in name, phone (with SMS verification), email, VIN, and odometer reading inside the AccuTrade widget.</div>
+        </div>
+      </div>
+      <div class="connector"><div class="connector-line"></div></div>
+
+      <div class="step">
+        <div class="step-num">4</div>
+        <div class="step-content">
+          <div class="step-label">AccuTrade fetches an OAuth token</div>
+          <div class="step-detail">AccuTrade's backend calls Subaru's token endpoint using AccuTrade's own credentials (separate from DI's). Token expires in 1 hour.</div>
+          <div class="step-code">POST dev.api.subaru.com/oauth2/v2/token</div>
+        </div>
+      </div>
+      <div class="connector"><div class="connector-line"></div></div>
+
+      <div class="step">
+        <div class="step-num">5</div>
+        <div class="step-content">
+          <div class="step-label">AccuTrade calls the GTP API</div>
+          <div class="step-detail">AccuTrade sends a POST request with the VIN, odometer, and its own source identifier.</div>
+        </div>
+      </div>
+
+      <div class="api-box">
+        <div class="api-title">Request payload</div>
+        <div class="api-row"><span class="key">vin</span><span class="val">"4S3BWAB67P3003811"</span></div>
+        <div class="api-row"><span class="key">source</span><span class="val highlight">"AccuTrade"</span></div>
+        <div class="api-row"><span class="key">odometerReading</span><span class="val">"30000"</span></div>
+      </div>
+
+      <div class="note-box"><strong>⚠ Confirm:</strong> The exact source value AccuTrade should use needs to be confirmed with Shift Digital (dwondero@shiftdigital.com). Old SOAP value was "CertifiedTradeIn".</div>
+
+      <div class="connector"><div class="connector-line"></div></div>
+
+      <div class="step">
+        <div class="step-num">6</div>
+        <div class="step-content">
+          <div class="step-label">Subaru GTP API responds</div>
+          <div class="step-detail">Same response structure as DI — gtpEligible drives what happens next.</div>
+        </div>
+      </div>
+      <div class="connector"><div class="connector-line"></div></div>
+
+      <div class="step">
+        <div class="step-num">7</div>
+        <div class="step-content">
+          <div class="step-label">AccuTrade widget displays the result</div>
+        </div>
+      </div>
+
+      <div class="branch-box">
+        <div class="branch-header active">✅ gtpEligible = "Active"</div>
+        <div class="branch-body">Show the guaranteed trade-in price<br>
+          <strong>Show:</strong> gtpAdjustedPrice · gtpExpirationDate · Subaru GTP logo · link to program rules</div>
+      </div>
+      <div class="branch-box">
+        <div class="branch-header excluded">⚠️ gtpEligible = "Excluded"</div>
+        <div class="branch-body">Vehicle temporarily ineligible<br>
+          <strong>Show:</strong> exclusionMessage from exclusionList</div>
+      </div>
+      <div class="branch-box">
+        <div class="branch-header perm">🚫 gtpEligible = "Permanently Excluded"</div>
+        <div class="branch-body">Vehicle will never qualify<br>
+          <strong>Show:</strong> exclusionMessage from exclusionList</div>
+      </div>
+
+      <div class="connector"><div class="connector-line"></div></div>
+
+      <div class="step">
+        <div class="step-num">8</div>
+        <div class="step-content">
+          <div class="step-label">AccuTrade fires a postMessage to DI</div>
+          <div class="step-detail">The widget sends an event to the parent DI page (e.g. trade submitted, offer shown).</div>
+        </div>
+      </div>
+      <div class="connector"><div class="connector-line"></div></div>
+
+      <div class="step">
+        <div class="step-num">9</div>
+        <div class="step-content">
+          <div class="step-label">DI tags and forwards to Shift Digital</div>
+          <div class="step-detail">DI captures the postMessage event, appends <strong>isGTP: true</strong>, and forwards it to Shift Digital's ELMS for lead routing and reporting.</div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+</div>
+
+<!-- ── Shared Info ── -->
+<div class="shared-section">
+  <div class="shared-header">
+    <h2>📋 What's the Same Between Both Integrations</h2>
+    <div class="sub">Same API · Same response · Different credentials and source values</div>
+  </div>
+  <div class="shared-body">
+    <div class="info-tile">
+      <h4>Same Endpoint</h4>
+      <p>Both DI and AccuTrade call the exact same Subaru GTP REST API:<br><br>
+        <strong>QA:</strong> dev.api.subaru.com/stars/finance/gtp/v1/rest/data<br><br>
+        <strong>PROD:</strong> api.subaru.com/stars/finance/gtp/v1/rest/data
+      </p>
+    </div>
+    <div class="info-tile">
+      <h4>Same Response Structure</h4>
+      <p>The API returns the same 16 fields regardless of who calls it. The <code>source</code> field only affects Subaru's internal tracking.<br><br>
+        Key field: <strong>gtpEligible</strong><br>
+        <span class="pill green">Active</span>
+        <span class="pill yellow">Excluded</span>
+        <span class="pill red">Permanently Excluded</span>
+      </p>
+    </div>
+    <div class="info-tile">
+      <h4>Different Credentials</h4>
+      <p>Each partner has their own OAuth client_id and client_secret issued by Subaru. These must never be shared between partners.<br><br>
+        Tokens expire every <strong>1 hour</strong> and must be refreshed automatically.
+      </p>
+    </div>
+  </div>
+</div>
+
+<div class="footer">
+  Subaru GTP Integration · SDWEB-33273 · DealerInspire PM · May 2026
+</div>
+
+</body>
+</html>
